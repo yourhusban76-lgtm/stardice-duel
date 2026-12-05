@@ -19,6 +19,18 @@ function tile(id,j,mode='pick'){
  let c=C[id],sel=mode==='pick'&&(j===focus||drop.includes(j));
  return '<button data-a="'+mode+':'+j+'" class="card '+(sel?'chosen ':'')+(drop.includes(j)&&mode==='pick'?'removed':'')+'"><img src="'+art(id)+'" alt=""><em>'+(!c.k?'♥ ':'◇ ')+c.cost+'</em><span>'+name(id)+'</span></button>'
 }
+function duelScene(){
+ const hand = '<svg class="duel-hand" viewBox="0 0 48 30" aria-hidden="true"><path d="M2 26 14 23 25 13 31 11 37 5Q40 3 41 6L38 11 44 8Q47 7 46 11L40 16 44 16Q47 17 44 20L37 22 30 21 20 29 3 29"/><path d="m30 15 5 2 5-1"/></svg>';
+ const player = side => `<span class="button-person ${side}"><span class="duel-sketch"><img src="/duel-line-sketch.jpg" alt="" draggable="false"></span>${hand}</span>`;
+ return `<span class="button-duel" aria-hidden="true">
+   ${player('timaeus')}
+   ${player('sucrose')}
+   <span class="button-table"></span>
+   <span class="duel-deck"></span>
+   <span class="duel-play left"></span>
+   <span class="duel-play right"></span>
+ </span>`;
+}
 function lobby(){
  const backdrop = '<div class="card-current" aria-hidden="true">' + Array.from({length: 30}, (_, i) => {
    const x = (i * 37) % 111 - 5;
@@ -27,7 +39,7 @@ function lobby(){
    const angle = (i * 19) % 77 - 38;
    return '<span style="--x:'+x+'%;--period:'+duration+'s;--delay:-'+(i*13%duration)+'s;--size:'+size+'px;--tilt:'+angle+'deg"></span>';
  }).join('') + '</div>';
- return backdrop+'<section class="lobby"><div class="intro"><div class="eyebrow">✦　GENIUS INVOKATION　 /　 BO3</div><h1>'+t('七圣召唤','七聖召喚')+'<br><i>'+t('双人轮抽','ドラフト')+'</i></h1><p>'+t('从 15 名主将开始，与好友交换卡包，组出你的 30 张牌。','15人のキャラから始め、パックを交換して30枚のデッキを組もう。')+'</p><div class="actions"><button class="gold create-room" data-a="new"><span class="button-label">'+t('创建双人房间','ルームを作成')+'</span><span class="button-duel" aria-hidden="true"><span class="button-person thomas"><img src="'+art(322003)+'" alt=""><b>蒂玛乌斯</b><i>♧</i></span><span class="button-table"><span>✧</span><span>◇</span><span>✦</span><small>“请多指教！”</small></span><span class="button-person sucrose"><img src="'+art(1501)+'" alt=""><b>砂糖</b><i>♪</i></span></span></button><form id="enter"><input aria-label="Room code" id="code" maxlength="8" required pattern="[0-9a-fA-F]{8}" placeholder="'+t('输入 8 位房间码','8桁のルームID')+'" value="'+room()+'"><button class="join">'+t('加入房间','参加')+'</button></form>'+btn('bot',t('单人练习','一人で練習'),'link')+'</div></div><div class="fan"><div class="ring"></div>'+[1307,1407,1211].map((id,i)=>'<img class="face f'+i+'" src="'+art(id)+'" alt="'+name(id)+'">').join('')+'<strong>✧</strong></div></section><footer>'+t('非官方同人轮抽工具 · 实战在《原神》内进行 · 卡图 © HoYoverse','非公式ファンツール · 対戦は『原神』内で行います · 画像 © HoYoverse')+'</footer>'
+ return backdrop+'<section class="lobby"><div class="intro"><div class="eyebrow">✦　GENIUS INVOKATION　 /　 BO3</div><h1>'+t('七圣召唤','七聖召喚')+'<br><i>'+t('双人轮抽','ドラフト')+'</i></h1><p>'+t('从 15 名主将开始，与好友交换卡包，组出你的 30 张牌。','15人のキャラから始め、パックを交換して30枚のデッキを組もう。')+'</p><div class="actions"><button class="gold create-room" data-a="new"><span class="button-label">'+t('创建双人房间','ルームを作成')+'</span>'+duelScene()+'</button><form id="enter"><input aria-label="Room code" id="code" maxlength="8" required pattern="[0-9a-fA-F]{8}" placeholder="'+t('输入 8 位房间码','8桁のルームID')+'" value="'+room()+'"><button class="join">'+t('加入房间','参加')+'</button></form>'+btn('bot',t('单人练习','一人で練習'),'link')+'</div></div><div class="fan"><div class="ring"></div>'+[1307,1407,1211].map((id,i)=>'<img class="face f'+i+'" src="'+art(id)+'" alt="'+name(id)+'">').join('')+'<strong>✧</strong></div></section><footer>'+t('非官方同人轮抽工具 · 实战在《原神》内进行 · 卡图 © HoYoverse','非公式ファンツール · 対戦は『原神』内で行います · 画像 © HoYoverse')+'</footer>'
 }
 function board(){
  let {code,i,blue,score,game,stage:p,n,heroes,history:log,hand,pool,turn,locked,bot,votes}=S;
