@@ -1,0 +1,48 @@
+#game { isolation: isolate; }
+.card-current {
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  overflow: hidden;
+  pointer-events: none;
+  mask-image: linear-gradient(90deg, #0006, #0009 40%, #000);
+}
+.card-current span {
+  position: absolute;
+  left: var(--x);
+  top: 0;
+  width: var(--size);
+  aspect-ratio: 2 / 3;
+  border: 1px solid #daba7c;
+  border-radius: 9%;
+  background: radial-gradient(ellipse, #38738d, #133251 75%);
+  color: #e8c785;
+  box-shadow: inset 0 0 0 3px #122843, inset 0 0 0 4px #be9e6e;
+  display: grid;
+  place-items: center;
+  animation: card-drift var(--period) linear var(--delay) infinite;
+  opacity: .26;
+}
+.card-current span::before {
+  content: '✧';
+  display: grid;
+  place-items: center;
+  width: 49%;
+  aspect-ratio: 1;
+  border: 1px solid currentColor;
+  transform: rotate(45deg);
+  font-size: calc(var(--size) * .27);
+}
+.card-current span:nth-child(3n) { opacity: .15; filter: blur(1px); }
+.card-current span:nth-child(5n) { background: radial-gradient(ellipse, #6a5155, #253049 75%); }
+@keyframes card-drift {
+  from { transform: translate3d(-14vw, 115vh, 0) rotate(var(--tilt)); }
+  to { transform: translate3d(16vw, -24vh, 0) rotate(calc(var(--tilt) + 65deg)); }
+}
+@media (max-width: 700px) {
+  .card-current span:nth-child(even) { display: none; }
+  .card-current span { width: calc(var(--size) * .72); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .card-current span { animation-play-state: paused; }
+}
