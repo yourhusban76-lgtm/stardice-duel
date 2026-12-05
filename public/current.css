@@ -35,24 +35,24 @@
 }
 .card-current span:nth-child(3n) { opacity: .15; filter: blur(1px); }
 .card-current span:nth-child(5n) { background: radial-gradient(ellipse, #6a5155, #253049 75%); }
-.create-scene { position: relative; z-index: 1; }
-.create-room { position: relative; z-index: 2; width: 100%; transition: transform .28s cubic-bezier(.2,.8,.2,1), box-shadow .28s, filter .28s; }
-.duel { position: absolute; inset: auto 0 48%; height: 0; opacity: 0; overflow: hidden; pointer-events: none; transition: opacity .2s, height .28s, bottom .28s; border: 1px solid #e6c88b; border-radius: 18px 18px 0 0; background: linear-gradient(145deg,#153657f5,#10233df7); box-shadow: 0 0 36px #e7c27b55; color: #f9e6bb; }
-.create-scene:hover .duel, .create-scene:focus-within .duel { height: 180px; bottom: 52%; opacity: 1; }
-.create-scene:hover .create-room, .create-scene:focus-within .create-room { transform: scale(1.06); filter: brightness(1.17); box-shadow: 0 0 25px #f1ca79aa, 0 8px 28px #0008; }
-.duelist { position:absolute; bottom:13px; width:76px; display:grid; justify-items:center; gap:3px; font-size:12px; animation: sit-bob 2s ease-in-out infinite; }
-.duelist.alchemist { left:13px; }.duelist.sucrose { right:13px; animation-delay:-1s; }
-.duelist .portrait { display:grid;place-items:center;width:47px;height:52px;border-radius:48% 48% 22% 22%;background:linear-gradient(#d5c29c 0 30%,#526c62 31%);border:2px solid #ead29e;font-size:25px;box-shadow:0 4px 0 #0a172a; }
-.sucrose .portrait { background:linear-gradient(#a8d8d0 0 30%,#78a98f 31%); }
-.duelist i { color:#ffe3a6;font-size:17px;font-style:normal; }
-.table-cards { position:absolute;left:50%;top:35%;transform:translateX(-50%);display:flex;gap:7px; }
-.table-cards span { display:grid;place-items:center;width:31px;height:44px;border:1px solid #e4c07e;border-radius:5px;background:linear-gradient(140deg,#2d6578,#172845);color:#ffe1a0;animation:card-deal 1.8s ease-in-out infinite; }
-.table-cards span:nth-child(2){animation-delay:-.6s}.table-cards span:nth-child(3){animation-delay:-1.2s}
-.laugh { position:absolute;top:13px;left:50%;transform:translateX(-50%);white-space:nowrap;color:#ffe5ad;font-size:12px;animation:twinkle 1.6s ease-in-out infinite alternate; }
+.create-room { position: relative; z-index: 2; width: 100%; min-height:58px; padding:13px 20px; transition: transform .28s cubic-bezier(.2,.8,.2,1), box-shadow .28s, filter .28s; overflow:hidden; }
+.button-label { position:relative; z-index:2; transition:opacity .18s,transform .22s; }
+.button-duel { position:absolute; inset:0; display:grid; grid-template-columns:1fr 1.15fr 1fr; align-items:center; padding:8px 12px; opacity:0; transform:scale(.88); transition:opacity .25s .08s,transform .3s; background:radial-gradient(ellipse at center,#37617b,#162d49 72%); color:#fff0c8; }
+.create-room:hover,.create-room:focus-visible { transform:scale(1.11); filter:brightness(1.16); box-shadow:0 0 28px #f1ca79bb,0 8px 30px #0009; }
+.create-room:hover .button-label,.create-room:focus-visible .button-label { opacity:0; transform:scale(.85); }
+.create-room:hover .button-duel,.create-room:focus-visible .button-duel { opacity:1;transform:scale(1); }
+.button-person { display:grid;justify-items:center;align-content:center;gap:3px;font-size:12px;line-height:1.1;white-space:nowrap;animation:sit-bob 1.8s ease-in-out infinite; }
+.button-person img { width:43px;height:51px;object-fit:cover;object-position:top;border:1px solid #efd495;border-radius:11px 11px 7px 7px;box-shadow:0 3px 8px #071324; }
+.button-person b { font-size:11px; }.button-person i { font-style:normal;color:#ffe29d; }
+.button-person.sucrose { animation-delay:-.9s; }
+.button-table { display:flex;justify-content:center;align-items:center;gap:3px;position:relative;min-width:0; }
+.button-table>span { display:grid;place-items:center;width:22px;height:31px;border:1px solid #e4c07e;border-radius:4px;background:linear-gradient(140deg,#39748a,#172845);color:#ffe1a0;font-size:14px;animation:card-deal 1.5s ease-in-out infinite; }
+.button-table>span:nth-child(2){animation-delay:-.5s}.button-table>span:nth-child(3){animation-delay:-1s}
+.button-table small { position:absolute;top:-19px;left:50%;transform:translateX(-50%);font-size:10px;color:#ffe5ad;white-space:nowrap;animation:twinkle 1.4s ease-in-out infinite alternate; }
 @keyframes sit-bob { 50% { transform:translateY(-5px) rotate(2deg); } }
 @keyframes card-deal { 50% { transform:translateY(-7px) rotate(7deg); } }
 @keyframes twinkle { to { opacity:.65; transform:translateX(-50%) translateY(-2px); } }
-@media (prefers-reduced-motion:reduce) { .create-room,.duel,.duelist,.table-cards span,.laugh { transition:none;animation:none; } }
+@media (prefers-reduced-motion:reduce) { .create-room,.button-label,.button-duel,.button-person,.button-table>span,.button-table small { transition:none;animation:none; } }
 @keyframes card-drift {
   from { transform: translate3d(-14vw, 115vh, 0) rotate(var(--tilt)); }
   to { transform: translate3d(16vw, -24vh, 0) rotate(calc(var(--tilt) + 65deg)); }
