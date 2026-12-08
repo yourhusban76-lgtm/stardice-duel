@@ -1,133 +1,56 @@
-# vinext-starter
+# 星骰牌局
 
-A clean full-stack starter running on [vinext](https://github.com/cloudflare/vinext), with optional Cloudflare D1 and Drizzle support.
+星骰牌局是中日双语的《原神》七圣召唤双人轮抽工具。两位玩家通过公开网站和 8 位房间码进入同一房间，完成禁用、选将、行动牌轮抽和组牌。牌局实际对战在《原神》内进行，网页负责记录胜方并开始下一局。
 
-## Prerequisites
+## 项目位置与线上地址
 
-- Node.js `>=22.13.0`
-- Portable: Windows, macOS, or Linux; no Bash required
-- Managed Linux: managed Linux runtime with Bash, `flock`, `curl`, `sha256sum`, and GNU `timeout`
-- Git and `tar` (including Windows `tar.exe`) are required for publishing; portable publication does not require Bash
+- 本机项目目录：`C:\Users\31927\OneDrive\Dokumen\ChatGPT\七圣召唤赛制改良\dice-duel`
+- 线上网站：<https://stardice-duel-78.benthyacinth8.chatgpt.site/>
+- Sites 项目 ID：`appgprj_6b13787385e0819194e4044c984a5139`
+- Sites 配置：`.openai/hosting.json`，现有 D1 绑定名为 `DB`。
 
-## Sites Lifecycle
+此仓库的 `README.md` 是给后续开发者和 AI 的交接入口。改动前先查看 `git status`、现有源码和线上项目状态。
 
-The Sites initializer copies the shared starter and selects managed-linux only when `SITES_MANAGED_LINUX_CONTAINER=1`; otherwise it selects portable. It saves the selection only in ignored `.sites-runtime/execution-profile.json`. Both profiles copy/configure first, then use the plugin's separate `install-dependencies.mjs` step to measure installation independently. Edit source under `app/` and follow the Sites skill for installation, preview, builds, and publishing.
+## 目前实现的流程
 
-Run `node <plugin-root>/scripts/configure-execution-profile.mjs` only when the profile is unknown for the current checkout and environment. Profile changes do not alter tracked source or require reinstalling otherwise-valid dependencies; restart an existing preview to use the new selection. Do not commit or upload `.sites-runtime/`.
+1. 每局随机展示 15 名主将。双方按蓝 1、红 2、蓝 2、红 1 禁用，共禁 6 名。
+2. 双方按红 1、蓝 2、红 2、蓝 1 选将，每人独占 3 名。
+3. 当前代码生成 **78 张**行动牌，双方再按红 1、蓝 2、红 2、蓝 1 禁用 6 张。余下 **72 张**分为 6 包，每包 12 张。
+4. 两人每轮各持一包，同时暗选 1 张，随后交换余包。共进行 3 轮，每人获得 36 张。
+5. 每人舍弃 6 张，形成 30 张牌组。复制牌表后到《原神》内对战，再回网页由双方确认胜方。采用三局两胜，下一局换色并重新随机。
+6. 支持中文、日文和随机选牌的单人练习。房间在最后一次操作 24 小时后过期。
 
-This starter does not use `wrangler.jsonc`.
+**待核对的产品决定：**用户早期提出过“66 张主牌池、每人禁 3 张”，但当前已部署实现为 78 张行动牌池、禁 6 张、余 72 张。后续改赛制时先与用户核定目标。
 
-Publish archives outside the source checkout or under its ignored `outputs/` directory. Local `.env*`, `.dev.vars*`, TypeScript build state, and tool runtime directories are ignored; keep the hosting manifest, migrations, and authored scripts in source control.
+## 代码位置
 
-`install:ci` runs `npm ci` once against the shared lockfile, disables parent-workspace discovery, and includes required dev/optional dependencies despite production/omit settings. Sharp defaults to prebuilt binaries unless explicitly configured otherwise. Do not overlap installers.
+| 路径 | 作用 |
+| --- | --- |
+| `engine.mjs` | 房间状态与轮抽规则，阶段推进、AI 随机选择、双人确认 |
+| `worker/index.ts` | 将 `/room` 请求交给 `engine.mjs` 的 API，其他请求交给 Vinext |
+| `public/game.js` | 大厅、房间、牌池、双语文本、前端交互与 2 秒轮询 |
+| `public/board.css`、`public/current.css` | 页面布局、牌池与大厅按钮动画 |
+| `public/duel-line-sketch.jpg` | 用户在 iPad 上画的蒂玛乌斯和砂糖侧面线稿，按钮动画从此图裁出人物 |
+| `public/catalog.json`、`public/art/`、`cards.json` | 卡牌数据及图像资源 |
+| `app/page.tsx`、`app/layout.tsx` | Vinext 页面入口与元信息 |
+| `drizzle/0000_light_tinkerer.sql` | D1 `rooms` 表的数据库迁移 |
 
-- **Portable:** Preserve host HOME, npm cache, registry, proxy, temporary paths, retry/concurrency settings, and lifecycle-script policy. Use `--prefer-offline --no-audit --no-fund`.
-- **Managed Linux:** Use the existing project-local HOME/cache/tmp setup and Linux install lock, tarball preflight, and timeout. Restore the image-seeded npm cache only when its lockfile hash matches; retain network fallback. Builds keep their existing timeout. These helpers are not invoked by the portable profile.
+`engine.mjs` 的阶段编号是 0 禁主将、1 选主将、2 禁行动牌、3 交换卡包、4 舍牌、5 登记胜方、6 比赛结束。等待第二位玩家加入时前端视图使用 `-1`。前端通过 `localStorage.player` 保存玩家标识，并使用房间码请求 `/room`。房间状态存于 D1。对局状态并发更新用 `rev` 防止覆盖。
 
-`scripts/sites-env.mjs` preserves the caller's HOME, npm cache, proxy, XDG, and temporary-directory configuration while defaulting Wrangler and Miniflare state to the checkout. If npm reports an unwritable cache, select a writable path with `npm_config_cache` for that install. The `dev` and `start` scripts also keep Wrangler logs inside the checkout. Generated `.sites-runtime/` and `.wrangler/` directories are disposable and ignored by Git.
+## 本地开发
 
-On portable, `npm run dev` uses `vinext dev` with HMR, starting at port 5173. Vinext records the running server in ignored `.vinext/` state, rejects an ordinary duplicate launch, and recovers stale state after a stopped process; exactly simultaneous starts can race. Pass `--port <port>` or `--hostname <host>` after `npm run dev --` when needed; keep portable previews on loopback.
-
-For managed Linux browser QA, follow the Sites skill's managed preview reference. The daemon runs the project's Vite dev script with `--host 0.0.0.0 --port 4173 --strictPort`; use the CLI's returned URL. The ignored local profile survives the daemon's cleared environment.
-
-The portable profile simulates ChatGPT sign-in only for loopback development requests. Visit `/signin-with-chatgpt?return_to=/` to sign in as `local_seedy` (`seedy@sites.test`, display name `Seedy`) and `/signout-with-chatgpt?return_to=/` to sign out. The development cookie preserves that identity across server restarts. Mock auth is disabled in the managed-linux profile and is not included in production builds; hosted authentication remains dispatch-owned.
-
-The Worker uses `vinext/server/fetch-handler`, including Vinext's config-aware image handling. After building, `npm start` runs that Worker locally through Wrangler on `127.0.0.1`, sharing `.wrangler/state` with dev preview and local D1 migrations; it does not deploy the site or simulate sign-in. Use the URL printed by the server. Pass `npm start -- --port <port>` to select a different built-preview port.
-
-Local previews use Miniflare's placeholder `Request.cf` metadata without a network lookup. Set `CLOUDFLARE_CF_FETCH_ENABLED=true` to opt into fetching preview metadata; this setting does not change hosted request metadata.
-
-Local tool usage metrics are disabled by default. Set `WRANGLER_SEND_METRICS=true` to opt in.
-
-## Included Shape
-
-- edit site code under `app/`
-- `app/chatgpt-auth.ts` provides optional dispatch-owned ChatGPT sign-in helpers
-- `.openai/hosting.json` declares optional Sites D1 and R2 bindings
-- `vite.config.ts` simulates declared bindings for local development
-- `worker/index.ts` is the production Worker entrypoint and preserves request-scoped connector bindings
-- `scripts/vite/` contains the maintained Vite integrations and the vendored Sites plugin license
-- `scripts/connector-preview/` contains the local connector preview Worker and session helpers
-- the remaining `scripts/` files select execution profiles and run installation, development, and builds; the plugin's helpers orchestrate the Sites lifecycle
-- `dist/` contains generated deployment output; `.vinext/`, `.wrangler/`, and `.sites-runtime/` contain ignored local tool state
-- `db/index.ts` reads the D1 binding from the Cloudflare Worker environment
-- `db/schema.ts` starts intentionally empty
-- `@cloudflare/workers-types` provides Worker types; `cloudflare-env.d.ts` declares optional `DB`/`BUCKET` bindings—update these declarations if binding names change
-- `examples/d1/` contains an optional D1 example surface
-- `drizzle.config.ts` supports local migration generation when needed
-
-## Workspace Auth Headers
-
-Signed-in visitors receive both `oai-authenticated-user-id` and `oai-authenticated-user-email`. Private Sites require every visitor to sign in; public Sites may also have anonymous visitors, for whom neither header is present.
-
-The user ID is stable for the same user on the same Site and different across Sites. Use it as the durable user key; use email and name for display or contact purposes.
-
-SIWC-authenticated workspace sites may also receive `oai-authenticated-user-full-name` when the user's SIWC profile has a non-empty `name` claim. The full-name value is percent-encoded UTF-8 and is accompanied by `oai-authenticated-user-full-name-encoding: percent-encoded-utf-8`.
-
-Treat the full name as optional and fall back to email when it is absent:
-
-```tsx
-import { headers } from "next/headers";
-
-export default async function Home() {
-  const requestHeaders = await headers();
-  const userId = requestHeaders.get("oai-authenticated-user-id");
-  const email = requestHeaders.get("oai-authenticated-user-email");
-  const encodedFullName = requestHeaders.get("oai-authenticated-user-full-name");
-  const fullName =
-    encodedFullName &&
-    requestHeaders.get("oai-authenticated-user-full-name-encoding") ===
-      "percent-encoded-utf-8"
-      ? decodeURIComponent(encodedFullName)
-      : null;
-
-  const displayName = fullName ?? email;
-  // ...
-}
-```
-
-## Optional Dispatch-Owned ChatGPT Sign-In
-
-Import the ready-to-use helpers from `app/chatgpt-auth.ts` when the site needs optional or required ChatGPT sign-in:
-
-- Use `getChatGPTUser()` for optional signed-in UI.
-- Use the returned `userId` as the stable user key for user-owned records; do not use email as a durable identifier.
-- Use `requireChatGPTUser(returnTo)` for server-rendered pages that should send anonymous visitors through Sign in with ChatGPT.
-- In a Server Component, start sign-in with `<a href={chatGPTSignInPath(returnTo)} target="_top">`. The auth helper module is server-only; do not import it into a Client Component.
-- Do not use `fetch`, XHR, a client-side router, or a framework link that can prefetch the sign-in route. SIWC must start as a top-level navigation.
-- Never request the AuthAPI authorization endpoint directly. The dispatch-owned `/signin-with-chatgpt` route must start the SIWC flow.
-- Use `chatGPTSignOutPath(returnTo)` for browser sign-out links or actions.
-- Pass a same-origin relative `returnTo` path for the destination after sign-in or sign-out. The helper validates and safely encodes it.
-- Mark protected pages with `export const dynamic = "force-dynamic"` because they depend on per-request identity headers.
-
-Dispatch owns `/signin-with-chatgpt`, `/signout-with-chatgpt`, `/callback`, the OAuth cookies, and identity header injection. Do not implement app routes for those reserved paths. Routes that do not import and call the helper remain anonymous-compatible.
-
-SIWC establishes identity only; it does not prove workspace membership. Use the Sites hosting platform's access policy controls for workspace-wide restrictions, or enforce explicit server-side membership or allowlist checks.
-
-Use SIWC for account pages, user-specific dashboards, saved records, and write actions tied to the current ChatGPT user. Leave public content anonymous.
-
-## Local D1 migrations
-
-For a D1-backed local preview, generate SQL with `npm run db:generate`. Build once through the Sites skill's build entrypoint (or `npm run build` for standalone use) to generate `dist/server/wrangler.json`, rebuilding if bindings change. From the project root, apply each pending migration in order:
+项目使用 Vinext、Vite 及 Cloudflare Worker，要求 Node.js 22.13 或更新版本。安装项目依赖后，在项目目录运行：
 
 ```sh
-node --import ./scripts/sites-env.mjs ./node_modules/wrangler/bin/wrangler.js d1 execute DB --local --config dist/server/wrangler.json --persist-to .wrangler/state --file drizzle/0000_example.sql
+npm run dev
 ```
 
-Replace the filename with the pending migration and `DB` with your D1 binding name if different. Use `.wrangler/state`, not `.wrangler/state/v3`; Wrangler adds the versioned directories. Do not replay migrations already applied locally. This updates only the preview database; publishing applies production migrations separately.
+构建命令是 `npm run build`。在这台 Windows 电脑上，`npm` 可能不在命令搜索路径中，已用 `node scripts/run-framework.mjs build` 完成过构建。若构建清理 `dist/.openai/drizzle` 时出现 `EPERM`，检查 OneDrive 或沙箱占用，再在允许写入的环境重试。`dist/` 是生成目录，不提交。
 
-## Diagnostic Commands
+## 发布与交接提醒
 
-- `npm run install:ci`: perform the one locked dependency install
-- `npm run dev`: start the Vite/Vinext development server
-- `npm run build`: build the deployable Sites artifact
-- `npm run start`: preview the built Worker locally with D1/R2 support
-- `npm run db:generate`: generate Drizzle migrations after schema changes
+此网站由 Sites 托管。发布既有网站时，遵循当前安装的 Sites `SKILL.md`：读取现有 Site、取得源码仓库写入凭据、用 `site-workflow.mjs` 同步源码并打包、保存版本、发布到原有 Site，最后确认部署结果。不要新建同名 Site，也不要更改公开访问设置。
 
-When using the Sites plugin, follow its skill instructions for installation, builds, and publishing. These npm commands remain available for standalone use.
+最近一次已确认发布的版本是 Sites 第 5 版，源码提交 `31fac92be6f906e37b5d5129ccbed0a9275bb4e8`。大厅「创建双人房间」按钮悬停或键盘聚焦时会展开侧视牌桌，使用用户线稿展示蒂玛乌斯与砂糖，循环轻微抬手和轮流出牌。此前仅确认构建与部署成功，悬停画面的实际浏览器视觉效果仍需检查。
 
-The portable build runs Vinext directly without a host `timeout` command. The managed-linux build uses `scripts/build-verified.sh` and its existing `SITES_BUILD_TIMEOUT` setting.
-
-## Learn More
-
-- [vinext Documentation](https://github.com/cloudflare/vinext)
-- [Drizzle D1 Guide](https://orm.drizzle.team/docs/get-started/d1-new)
+网站标注为非官方同人工具。卡图属于 HoYoverse；改动或重新分发资源前检查使用范围。用户希望中日玩家都能加入同一房间，界面语言由各玩家单独切换。
